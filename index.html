@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tablero Proyección recaudo FEST - Subrogado</title>
 <meta name="description" content="Proyección mensual del recaudo y de la cartera irrecuperable del FEST Subrogado, corte 30 de junio de 2026.">
-<link rel="icon" href="logo.png"><link rel="stylesheet" href="styles.css"><style>body{margin:0}</style></head>
+<link rel="icon" href="logo.png"><link rel="stylesheet" href="styles.css?v=2"><style>body{margin:0}</style></head>
 <body><div id="dash-root"><div class="fs" lang="es">
 <header class="fs-hd">
  <div class="fs-top"><img class="fs-logo" src="logo.png" alt="ATENEA, Agencia Distrital para la Educación Superior, la Ciencia y la Tecnología"><p class="fs-corte">Corte de la base: 30 de junio de 2026<br>Cifras en millones de pesos · Fuente: ICETEX, Anexo No. 3</p></div>
@@ -25,6 +25,7 @@
   <h2>Cuánto entraría y para quién</h2>
   <p class="fs-sub">Millones de pesos por <span data-draw="unidad">—</span>. El capital vuelve al fondo y queda como saldo disponible. Los intereses se quedan en el ICETEX.</p>
   <p class="fs-leg"><span><i style="background:#2051A0"></i>Capital para el fondo</span><span><i style="background:#EF6F18"></i>Intereses para el ICETEX</span></p>
+  <p class="fs-toca">Toca una barra para ver el detalle.</p>
   <div class="fs-ch" data-draw="gRec" data-source="proyeccion"></div>
  </div>
  <div class="fs-2 fs-blk">
@@ -45,6 +46,7 @@
  <div class="fs-blk" id="g-irr" data-embeddable><h2>Cómo crecería si nadie en mora se pone al día</h2>
   <p class="fs-sub">Saldo total en millones de pesos: capital, intereses y otros cargos. Suma los créditos que hoy ya están en mora a medida que cruzan el límite. No incluye a quienes hoy están al día y podrían atrasarse, ni los intereses que se sigan causando.</p>
   <p class="fs-leg"><span><i style="background:#141439"></i>Ya superaba el límite en junio de 2026</span><span><i style="background:#EF6F18"></i>Cruzaría el límite después</span></p>
+  <p class="fs-toca">Toca una barra para ver el detalle.</p>
   <div class="fs-ch" data-draw="gIrr" data-source="irrecuperable"></div></div>
  <div class="fs-blk" id="t-irr" data-embeddable><h2>Recaudo y cartera irrecuperable, mes a mes</h2><p class="fs-sub">Recaudo del escenario <b data-draw="esc">—</b>, millones de pesos.</p>
   <div class="fs-wr"><table><thead><tr><th>Mes</th><th>Capital que entra al fondo</th><th>Créditos que cruzan el límite</th><th>Saldo que cruza el límite</th><th>Irrecuperable, acumulado</th></tr></thead><tbody data-draw="tIrr"></tbody></table></div></div>
@@ -57,8 +59,8 @@
   <p class="fs-leg"><span><i style="background:#2051A0"></i>Al día</span><span><i style="background:#B7D9E6"></i>Hasta 1 año de mora</span><span><i style="background:#EF6F18"></i>Más de 1 año de mora</span></p>
   <div data-draw="gMora" data-source="edad"></div></div>
  <div class="fs-blk" id="t-cum" data-embeddable><h2>Cuánto paga cada grupo</h2><p class="fs-sub">Junio de 2026, capital en millones de pesos. De aquí sale el escenario esperado.</p>
-  <div class="fs-wr"><table data-source="cumplimiento" data-row-key="mora"><thead><tr><th data-field="mora">Edad de la mora</th><th data-field="creditos">Créditos con cuota</th><th data-field="pagaron">Pagaron en junio</th><th data-field="programado">Capital programado</th><th data-field="recibido">Capital recibido</th><th data-field="de_cada_100">Entró de cada $100 programados</th></tr></thead><tbody data-draw="tCum"></tbody></table></div>
-  <p class="fs-n">El capital recibido incluye abonos por encima de la cuota. La última columna no los cuenta.</p></div>
+  <div class="fs-wr"><table class="fs-st" data-source="cumplimiento" data-row-key="mora"><thead><tr><th data-field="mora">Edad de la mora</th><th data-field="creditos">Créditos con cuota</th><th data-field="pagaron">Pagaron en junio</th><th data-field="programado">Capital programado</th><th data-field="recibido">Capital recibido</th><th data-field="de_cada_100">Entró de cada $100 programados</th></tr></thead><tbody data-draw="tCum"></tbody></table></div>
+  <p class="fs-n">El capital recibido incluye abonos por encima de la cuota. El último dato no los cuenta.</p></div>
 </section>
 
 <section id="estado" role="tabpanel" hidden>
@@ -97,5 +99,5 @@
 </div>
 
 </div>
-<script src="lib/d3.min.js"></script><script src="datos.js"></script><script src="dash.js"></script><script src="app.js"></script>
+<script src="lib/d3.min.js"></script><script src="datos.js?v=2"></script><script src="dash.js?v=2"></script><script src="app.js?v=2"></script>
 </body></html>

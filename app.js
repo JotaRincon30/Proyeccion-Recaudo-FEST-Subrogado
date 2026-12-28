@@ -52,12 +52,12 @@ function barras(el, data, cols, tip, label) {
     if (x.step() > 46) svg.append('text').attr('x', x(k) + x.bandwidth() / 2).attr('y', y(base) - 7).attr('text-anchor', 'middle').style('font-weight', 600).text(f0(base));
   });
   const t = root.append('div').attr('class', 'fs-tip').attr('hidden', '');
-  svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', Math.max(0, W - m.l)).attr('height', H).style('fill', 'transparent')
+  svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', Math.max(0, W - m.l)).attr('height', H).style('fill', 'transparent').style('touch-action', 'pan-y')
     .on('pointermove pointerdown', (ev) => {
       const px = d3.pointer(ev, svg.node())[0], k = Math.max(0, Math.min(data.length - 1, Math.floor((px - m.l) / x.step())));
       t.attr('hidden', null).text(tip(data[k])); const w = t.node().offsetWidth;
       t.style('left', Math.max(0, Math.min(W - w, x(k) + x.bandwidth() / 2 - w / 2)) + 'px').style('top', '0px');
-    }).on('pointerleave', () => t.attr('hidden', ''));
+    }).on('pointerleave', (ev) => { if (ev.pointerType === 'mouse') t.attr('hidden', ''); });
 }
 dash.draw('gRec', (el) => barras(el, serie(), [{k: 'c', col: '#2051A0'}, {k: 'i', col: '#EF6F18'}],
   (d) => `${d.t}\nFondo: $${f1(d.c)} millones\nICETEX: $${f1(d.i)} millones\nTotal: $${f1(d.c + d.i)} millones`, 'Recaudo proyectado: capital para el fondo e intereses para el ICETEX'));
@@ -65,7 +65,11 @@ dash.draw('gRec', (el) => barras(el, serie(), [{k: 'c', col: '#2051A0'}, {k: 'i'
 const fila = (cs) => { const tr = mk('tr'); cs.forEach((c) => tr.append(mk('td', '', c))); return tr; };
 dash.draw('tRec', (el) => { let ac = 0; el.replaceChildren(...(serie() || []).map((d) => { ac += d.c; return fila([d.t, f1(d.c), f1(d.i), f1(d.c + d.i), f1(ac)]); })); });
 dash.draw('tEsc', (el) => el.replaceChildren(...(rows('escenarios') || []).map((d) => fila([d.escenario, f0(d.julio), f0(d.doce), f0(d.a2027), f0(d.final)]))));
-dash.draw('tCum', (el) => el.replaceChildren(...(rows('cumplimiento') || []).map((d) => fila([d.mora, f0(d.creditos), f0(d.pagaron), f1(d.programado), f1(d.recibido), '$' + f1(d.de_cada_100)]))));
+dash.draw('tCum', (el) => {
+  const th = [...el.closest('table').querySelectorAll('th')].map((x) => x.textContent);
+  el.replaceChildren(...(rows('cumplimiento') || []).map((d) => fila([d.mora, f0(d.creditos), f0(d.pagaron), f1(d.programado), f1(d.recibido), '$' + f1(d.de_cada_100)])));
+  el.querySelectorAll('td').forEach((td, k) => { td.dataset.l = th[k % th.length]; });
+});
 
 // Barras horizontales con el valor impreso
 function lista(el, items, max) {
@@ -114,12 +118,15 @@ document.querySelectorAll('.fs [data-set]').forEach((b) => b.addEventListener('c
   document.querySelectorAll(`.fs [data-set="${k}"]`).forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
   DEP[k].forEach((n) => dash.draw(n));
 }));
+// En celular, tocar fuera de la gráfica cierra el detalle
+document.addEventListener('pointerdown', (ev) => document.querySelectorAll('.fs-tip').forEach((t) => { if (!t.parentNode.contains(ev.target)) t.setAttribute('hidden', ''); }));
 const tabs = [...document.querySelectorAll('.fs-tabs button')];
 const abrir = (id, link) => {
   if (!tabs.some((t) => t.dataset.tab === id)) return;
   tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === id)));
   document.querySelectorAll('.fs-main > section').forEach((s) => { s.hidden = s.id !== id; });
   if (link) dash.setLink(id);
+  tabs.forEach((t) => { if (t.dataset.tab === id) { const p = t.parentElement; p.scrollLeft = t.offsetLeft - p.offsetLeft - (p.clientWidth - t.offsetWidth) / 2; } });
 };
 tabs.forEach((t) => t.addEventListener('click', () => abrir(t.dataset.tab, true)));
 abrir(location.hash.slice(1), false);
