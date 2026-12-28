@@ -30,7 +30,7 @@ function serie() {
   const s = r.filter((d) => d.escenario === st.esc);
   if (st.per !== '999') return s.slice(0, +st.per).map((d) => ({t: mes(d.mes), c: d.capital, i: d.intereses}));
   return d3.rollups(s, (v) => [d3.sum(v, (d) => d.capital), d3.sum(v, (d) => d.intereses)], (d) => d.mes.slice(0, 4))
-    .map(([y, v]) => ({t: y === '2026' ? '2026 (jul-dic)' : y, s: y, c: v[0], i: v[1]}));
+    .map(([y, v]) => ({t: y, s: y, c: v[0], i: v[1]}));
 }
 function barras(el, data, cols, tip, label) {
   if (!data) { el.replaceChildren(mk('p', '', dash.data(el.dataset.source).status === 'error' ? 'No se pudieron cargar los datos de esta gráfica.' : '—')); return; }
@@ -64,7 +64,7 @@ dash.draw('gRec', (el) => barras(el, serie(), [{k: 'c', col: '#2051A0'}, {k: 'i'
 
 const fila = (cs) => { const tr = mk('tr'); cs.forEach((c) => tr.append(mk('td', '', c))); return tr; };
 dash.draw('tRec', (el) => { let ac = 0; el.replaceChildren(...(serie() || []).map((d) => { ac += d.c; return fila([d.t, f1(d.c), f1(d.i), f1(d.c + d.i), f1(ac)]); })); });
-dash.draw('tEsc', (el) => el.replaceChildren(...(rows('escenarios') || []).map((d) => fila([d.escenario, f0(d.julio), f0(d.doce), f0(d.a2027), f0(d.final)]))));
+dash.draw('tEsc', (el) => el.replaceChildren(...(rows('escenarios') || []).map((d) => fila([d.escenario, f0(d.enero), f0(d.sem1), f0(d.doce)]))));
 dash.draw('tCum', (el) => {
   const th = [...el.closest('table').querySelectorAll('th')].map((x) => x.textContent);
   el.replaceChildren(...(rows('cumplimiento') || []).map((d) => fila([d.mora, f0(d.creditos), f0(d.pagaron), f1(d.programado), f1(d.recibido), '$' + f1(d.de_cada_100)])));
@@ -110,7 +110,7 @@ dash.draw('gIrr', (el) => { const s = irr(); barras(el, s && s.map((d) => ({t: m
 dash.draw('tIrr', (el) => {
   const s = irr(), p = rows('proyeccion'); if (!s || !p) { el.replaceChildren(); return; }
   const m = new Map(p.filter((d) => d.escenario === st.esc).map((d) => [d.mes, d.capital]));
-  el.replaceChildren(...s.slice(1).map((d) => fila([mes(d.mes), f1(m.get(d.mes) || 0), f0(d.nuevos), f1(d.saldo_nuevo), f0(d.saldo)])));
+  el.replaceChildren(...s.slice(1).map((d) => fila([mes(d.mes), m.has(d.mes) ? f1(m.get(d.mes)) : '—', f0(d.nuevos), f1(d.saldo_nuevo), f0(d.saldo)])));
 });
 
 document.querySelectorAll('.fs [data-set]').forEach((b) => b.addEventListener('click', () => {
