@@ -2,13 +2,13 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tablero Proyección recaudo FEST - Subrogado</title>
 <meta name="description" content="Proyección mensual del recaudo y de la cartera irrecuperable del FEST Subrogado, desde enero de 2027, con base en el corte del 30 de junio de 2026.">
-<link rel="icon" href="logo.png"><link rel="stylesheet" href="styles.css?v=3"><style>body{margin:0}</style></head>
+<link rel="icon" href="logo.png"><link rel="stylesheet" href="styles.css?v=4"><style>body{margin:0}</style></head>
 <body><div id="dash-root"><div class="fs" lang="es">
 <header class="fs-hd">
  <div class="fs-top"><img class="fs-logo" src="logo.png" alt="ATENEA, Agencia Distrital para la Educación Superior, la Ciencia y la Tecnología"><p class="fs-corte">Corte de la base: 30 de junio de 2026<br>Cifras en millones de pesos · Fuente: ICETEX, Anexo No. 3</p></div>
  <h1>Tablero Proyección recaudo FEST - Subrogado</h1>
  <p class="fs-lead">Si los pagos siguen como en junio de 2026, al fondo volverían <b>$<b data-draw="n0" data-source="escenarios" data-field="doce" data-where="escenario=Esperado">—</b> millones</b> de capital en 2027. A junio de 2026, <b>$<b data-draw="n0" data-source="resumen" data-field="irr" data-row="0">—</b> millones</b> llevan más de un año en mora: el <b data-draw="n1" data-source="resumen" data-field="pct_irr" data-row="0">—</b> % de la cartera en amortización.</p>
- <div class="fs-tabs" role="tablist" aria-label="Secciones"><button role="tab" data-tab="recaudo" aria-selected="true">Recaudo mensual</button><button role="tab" data-tab="irrecuperable" aria-selected="false">Cartera irrecuperable</button><button role="tab" data-tab="mora" aria-selected="false">Edad de la mora</button><button role="tab" data-tab="estado" aria-selected="false">Estado actual</button><button role="tab" data-tab="metodo" aria-selected="false">Cómo se calcula</button></div>
+ <div class="fs-tabs" role="tablist" aria-label="Secciones"><button role="tab" data-tab="recaudo" aria-selected="true">Recaudo mensual</button><button role="tab" data-tab="rendimientos" aria-selected="false">Rendimientos</button><button role="tab" data-tab="irrecuperable" aria-selected="false">Cartera irrecuperable</button><button role="tab" data-tab="mora" aria-selected="false">Edad de la mora</button><button role="tab" data-tab="estado" aria-selected="false">Estado actual</button><button role="tab" data-tab="metodo" aria-selected="false">Cómo se calcula</button></div>
 </header>
 <main class="fs-main">
 
@@ -35,6 +35,34 @@
  </div>
  <div class="fs-blk" id="t-mes" data-embeddable><h2>Detalle de la proyección</h2><p class="fs-sub">Escenario <b data-draw="esc">—</b>, millones de pesos.</p>
   <div class="fs-wr"><table><thead><tr><th>Período</th><th>Capital para el fondo</th><th>Intereses ICETEX</th><th>Total recaudado</th><th>Fondo, acumulado</th></tr></thead><tbody data-draw="tRec"></tbody></table></div></div>
+</section>
+
+<section id="rendimientos" role="tabpanel" hidden>
+ <div class="fs-ctl"><div role="group" aria-label="Escenario de rendimientos"><span>Escenario</span><button data-set="ren" data-v="Bajo" aria-pressed="false">Bajo</button><button data-set="ren" data-v="Medio" aria-pressed="true">Medio</button><button data-set="ren" data-v="Alto" aria-pressed="false">Alto</button></div></div>
+ <div class="fs-k">
+  <div class="hot" id="k-ren" data-embeddable><span class="l">Rendimientos proyectados en 2027</span><span class="num m" data-draw="kr" data-f="total">—</span><span class="s">Enero a diciembre</span></div>
+  <div ><span class="l">Promedio por mes</span><span class="num m" data-draw="kr" data-f="prom">—</span><span class="s">Enero a diciembre de 2027</span></div>
+  <div ><span class="l">Rendimientos en el primer semestre</span><span class="num m" data-draw="kr" data-f="sem1">—</span><span class="s">Enero a junio de 2027</span></div>
+  <div ><span class="l">Lo que rindió en 12 meses</span><span class="num m" data-draw="kr" data-f="hist12">—</span><span class="s">Julio de 2025 a junio de 2026</span></div>
+ </div>
+ <div class="fs-blk" id="g-ren" data-embeddable><h2>Proyección de rendimientos para 2027</h2>
+  <p class="fs-sub">Escenario <b data-draw="ren">—</b>, millones de pesos por mes. Los meses varían según su número de días.</p>
+  <p class="fs-toca">Toca una barra para ver el detalle.</p>
+  <div class="fs-ch" data-draw="gRen" data-source="rendproy"></div></div>
+ <div class="fs-blk" id="g-hist" data-embeddable><h2>Desde noviembre de 2025 rinde cerca de la tercera parte</h2>
+  <p class="fs-sub">Rendimientos causados cada mes, millones de pesos. Por esa baja, la proyección no usa los meses de julio a octubre de 2025: tomarlos inflaría la cifra de 2027.</p>
+  <p class="fs-leg"><span><i style="background:#B7D9E6"></i>Antes de la baja, no se usa para proyectar</span><span><i style="background:#2051A0"></i>Desde noviembre de 2025</span></p>
+  <p class="fs-toca">Toca una barra para ver el detalle.</p>
+  <div class="fs-ch" data-draw="gHist" data-source="rendhist"></div></div>
+ <div class="fs-2 fs-blk">
+  <div id="t-ren" data-embeddable><h2>Proyección mes a mes</h2><p class="fs-sub">Millones de pesos.</p>
+   <div class="fs-wr"><table><thead><tr><th>Mes</th><th>Bajo</th><th>Medio</th><th>Alto</th></tr></thead><tbody data-draw="tRen"></tbody></table></div></div>
+  <div><h2>Qué supone cada escenario</h2><ul>
+   <li><b>Medio:</b> cada día de 2027 rinde lo mismo que el promedio diario de enero a junio de 2026.</li>
+   <li><b>Bajo:</b> todo el año rinde como el mes más bajo desde la baja, febrero de 2026.</li>
+   <li><b>Alto:</b> todo el año rinde como el mes más alto desde la baja, diciembre de 2025.</li></ul>
+   <p class="fs-n">Los rendimientos no tienen una tasa fija: dependen del portafolio del ICETEX y del dinero que el fondo tenga invertido. Si en 2027 se giran recursos, bajan. Si entra más capital, suben. La proyección todavía no incluye esos movimientos.</p></div>
+ </div>
 </section>
 
 <section id="irrecuperable" role="tabpanel" hidden>
@@ -82,12 +110,15 @@
   <li><b>Capital del mes:</b> valor de la cuota menos ese interés. Se repite hasta agotar el saldo o las cuotas pendientes.</li>
   <li><b>Escenario esperado:</b> al capital programado se le aplica lo que pagó cada grupo de mora en junio. Con ese ritmo se recuperaría en total el <b data-draw="n1" data-source="resumen" data-field="pct_final" data-row="0">—</b> % del capital que tiene cuota asignada.</li>
   <li><b>Cartera irrecuperable:</b> por defecto, más de 360 días de mora, que es la calificación E de la base. Los días corren mes a mes según el calendario.</li>
+  <li><b>Rendimientos:</b> promedio por día multiplicado por los días de cada mes de 2027. Fuente: ICETEX, rendimientos financieros de julio de 2025 a junio de 2026. No se suman al recaudo.</li>
   <li><b>Datos personales:</b> el tablero solo tiene totales. No incluye nombres, documentos, direcciones ni números de crédito.</li></ul></div>
  <div><h2>Por confirmar con el equipo de FEST y el ICETEX</h2><ul>
   <li>Desde cuántos días de mora se declara irrecuperable la cartera.</li>
   <li>Que las columnas de valores “cancelados” corresponden solo a los pagos de junio. Las fechas de último pago apuntan a eso.</li>
   <li>El destino de prima y otros: fondo o ICETEX.</li>
   <li>Qué hacer con <b data-draw="n0" data-source="resumen" data-field="sin_plan_n" data-row="0">—</b> créditos que deben $<b data-draw="n0" data-source="resumen" data-field="sin_plan" data-row="0">—</b> millones y no tienen cuota. No entran en la proyección de recaudo.</li>
+  <li>Por qué bajaron los rendimientos en noviembre de 2025 y cuál es el saldo mensual invertido del fondo.</li>
+  <li>Si los rendimientos se quedan en el fondo y qué giros están previstos para 2027.</li>
   <li>El corte de diciembre de 2026, para arrancar enero con los saldos reales. Con cada corte nuevo se actualiza la proyección.</li></ul>
   <p class="fs-n">Con un solo corte no se puede medir cuántas personas entran o salen de la mora cada mes. Con dos o más cortes mensuales la proyección gana precisión.</p></div>
  </div>
@@ -102,5 +133,5 @@
 </div>
 
 </div>
-<script src="lib/d3.min.js"></script><script src="datos.js?v=3"></script><script src="dash.js?v=3"></script><script src="app.js?v=3"></script>
+<script src="lib/d3.min.js"></script><script src="datos.js?v=4"></script><script src="dash.js?v=4"></script><script src="app.js?v=4"></script>
 </body></html>

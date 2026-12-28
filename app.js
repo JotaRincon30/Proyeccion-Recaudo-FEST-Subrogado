@@ -3,8 +3,8 @@ const L = d3.formatLocale({decimal: ',', thousands: '.', grouping: [3], currency
 const f0 = L.format(',.0f'), f1 = L.format(',.1f');
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const mes = (s) => MES[+s.slice(5) - 1] + ' ' + s.slice(0, 4);
-const st = {esc: 'Esperado', per: '12', um: '360', med: 'saldo', tipo: 'Amortización', me2: 'saldo'};
-const DEP = {esc: ['k', 'gRec', 'tRec', 'esc', 'tIrr'], per: ['gRec', 'tRec', 'unidad'], um: ['kIrr', 'gIrr', 'tIrr'], med: ['gMora'], tipo: ['gEst'], me2: ['gEst']};
+const st = {esc: 'Esperado', per: '12', um: '360', med: 'saldo', tipo: 'Amortización', me2: 'saldo', ren: 'Medio'};
+const DEP = {esc: ['k', 'gRec', 'tRec', 'esc', 'tIrr'], per: ['gRec', 'tRec', 'unidad'], um: ['kIrr', 'gIrr', 'tIrr'], med: ['gMora'], tipo: ['gEst'], me2: ['gEst'], ren: ['kr', 'ren', 'gRen']};
 const rows = (id) => { const r = dash.data(id); return r.status === 'ok' ? r.data : null; };
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const mark = (e, src, field, where) => { e.dataset.source = src; e.dataset.field = field; if (where) e.dataset.where = where; return e; };
@@ -93,6 +93,23 @@ dash.draw('gEst', (el) => {
   const r = rows('estado'); if (!r) { el.textContent = '—'; return; }
   const s = r.filter((d) => d.tipo === st.tipo).sort((a, b) => b[st.me2] - a[st.me2]);
   lista(el, s.map((d) => ({n: d.estado, v: d[st.me2], col: '#2051A0', a: (d.saldo < 0 ? '−$' : '$') + f0(Math.abs(d.saldo)), b: f0(d.creditos) + ' créd.'})), d3.max(s, (d) => d[st.me2]));
+});
+
+// Rendimientos
+dash.draw('ren', (el) => { el.textContent = st.ren; });
+dash.draw('kr', (el) => {
+  const r = rows('rendkpi'), x = r && r.find((d) => d.escenario === st.ren);
+  if (!x) { el.textContent = '—'; return; }
+  el.replaceChildren(mark(mk('span', '', '$' + f0(x[el.dataset.f])), 'rendkpi', el.dataset.f, 'escenario=' + st.ren));
+});
+dash.draw('gRen', (el) => { const r = rows('rendproy'), k = st.ren.toLowerCase(); barras(el, r && r.map((d) => ({t: mes(d.mes), v: d[k], d})), [{k: 'v', col: '#2051A0'}],
+  (x) => `${x.t}\n${st.ren}: $${f1(x.v)} millones\nRango: $${f1(x.d.bajo)} a $${f1(x.d.alto)} millones`, 'Rendimientos proyectados por mes en 2027'); });
+dash.draw('gHist', (el) => { const r = rows('rendhist'); barras(el, r && r.map((d) => ({t: mes(d.mes), a: d.mes < '2025-11' ? d.valor : 0, n: d.mes < '2025-11' ? 0 : d.valor, d})), [{k: 'a', col: '#B7D9E6'}, {k: 'n', col: '#2051A0'}],
+  (x) => `${x.t}\n$${f1(x.d.valor)} millones\nPor día: $${f1(x.d.por_dia)} millones`, 'Rendimientos causados por mes, julio de 2025 a junio de 2026'); });
+dash.draw('tRen', (el) => {
+  const r = rows('rendproy'); if (!r) { el.replaceChildren(); return; }
+  const t = fila(['Total 2027', ...['bajo', 'medio', 'alto'].map((k) => f1(d3.sum(r, (d) => d[k])))]); t.style.fontWeight = 600;
+  el.replaceChildren(...r.map((d) => fila([mes(d.mes), f1(d.bajo), f1(d.medio), f1(d.alto)])), t);
 });
 
 const irr = () => { const r = rows('irrecuperable'); return r && r.filter((d) => String(d.umbral) === st.um); };
