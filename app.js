@@ -3,7 +3,7 @@ const L = d3.formatLocale({decimal: ',', thousands: '.', grouping: [3], currency
 const f0 = L.format(',.0f'), f1 = L.format(',.1f');
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const mes = (s) => MES[+s.slice(5) - 1] + ' ' + s.slice(0, 4);
-const st = {esc: 'Esperado', per: '12', um: '360', med: 'saldo', tipo: 'Amortización', me2: 'saldo', ren: 'Medio'};
+const st = {esc: 'Ritmo de noviembre', per: '12', um: '360', med: 'saldo', tipo: 'Amortización', me2: 'saldo', ren: 'Medio'};
 const DEP = {esc: ['k', 'gRec', 'tRec', 'esc', 'tIrr'], per: ['gRec', 'tRec', 'unidad'], um: ['kIrr', 'gIrr', 'tIrr'], med: ['gMora'], tipo: ['gEst'], me2: ['gEst'], ren: ['kr', 'ren', 'gRen']};
 const rows = (id) => { const r = dash.data(id); return r.status === 'ok' ? r.data : null; };
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
