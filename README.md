@@ -2,7 +2,7 @@
 
 Proyección mensual del recaudo de la cartera en amortización del FEST Subrogado, de la cartera irrecuperable y balance por estado actual.
 
-**Fuente:** ICETEX, Anexo No. 3, detalle de cartera del fondo. **Corte:** 30 de junio de 2026. Cifras en millones de pesos. El recaudo se proyecta desde enero de 2027.
+**Fuente:** ICETEX, detalle de cartera del fondo. **Corte:** 30 de noviembre de 2026. Cifras en millones de pesos. El recaudo se proyecta desde enero de 2027.
 
 Incluye la proyección de rendimientos de 2027, con base en los rendimientos que reportó el ICETEX de julio de 2025 a junio de 2026.
 

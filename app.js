@@ -65,6 +65,7 @@ dash.draw('gRec', (el) => barras(el, serie(), [{k: 'c', col: '#2051A0'}, {k: 'i'
 const fila = (cs) => { const tr = mk('tr'); cs.forEach((c) => tr.append(mk('td', '', c))); return tr; };
 dash.draw('tRec', (el) => { let ac = 0; el.replaceChildren(...(serie() || []).map((d) => { ac += d.c; return fila([d.t, f1(d.c), f1(d.i), f1(d.c + d.i), f1(ac)]); })); });
 dash.draw('tEsc', (el) => el.replaceChildren(...(rows('escenarios') || []).map((d) => fila([d.escenario, f0(d.enero), f0(d.sem1), f0(d.doce)]))));
+dash.draw('tCon', (el) => el.replaceChildren(...(rows('contraste') || []).map((d) => { const t = fila([d.medida, f0(d.proyectado), f0(d.real)]); t.firstChild.style.whiteSpace = 'normal'; return t; })));
 dash.draw('tCum', (el) => {
   const th = [...el.closest('table').querySelectorAll('th')].map((x) => x.textContent);
   el.replaceChildren(...(rows('cumplimiento') || []).map((d) => fila([d.mora, f0(d.creditos), f0(d.pagaron), f1(d.programado), f1(d.recibido), '$' + f1(d.de_cada_100)])));
@@ -79,10 +80,10 @@ function lista(el, items, max) {
     v.append(mk('b', '', d.a)); if (d.b) v.append(mk('small', '', d.b)); r.append(mk('span', '', d.n), t, v); return r;
   }));
 }
-dash.draw('jun', (el) => {
+dash.draw('base', (el) => {
   const r = rows('resumen'); if (!r) { el.textContent = '—'; return; } const x = r[0];
-  lista(el, [['Capital: vuelve al fondo', 'jun_cap', '#2051A0'], ['Interés corriente: ICETEX', 'jun_int', '#EF6F18'], ['Interés de mora: ICETEX', 'jun_mora', '#EF6F18'], ['Prima y otros: por confirmar', 'jun_otros', '#B7D9E6'], ['Total pagado', 'jun_total', '#141439']]
-    .map(([n, k, col]) => ({n, v: x[k], col, a: '$' + f1(x[k])})), x.jun_total);
+  lista(el, [['Capital: vuelve al fondo', 'base_cap', '#2051A0'], ['Interés corriente: ICETEX', 'base_int', '#EF6F18'], ['Interés de mora: ICETEX', 'base_mora', '#EF6F18'], ['Prima y otros: por confirmar', 'base_otros', '#B7D9E6'], ['Total pagado', 'base_total', '#141439']]
+    .map(([n, k, col]) => ({n, v: x[k], col, a: '$' + f1(x[k])})), x.base_total);
 });
 dash.draw('gMora', (el) => {
   const r = rows('edad'); if (!r) { el.textContent = '—'; return; } const k = st.med, tot = d3.sum(r, (d) => d[k]);
@@ -117,9 +118,9 @@ dash.draw('kIrr', (el) => {
   const s = irr(), a = rows('resumen'); if (!s || !a) { el.replaceChildren(); return; }
   const h = s[0], z = s[12], c = (cls, l, v, sub, field, m) => { const d = mk('div', cls); const n = mk('span', 'num m', v); if (field) mark(n, 'irrecuperable', field, `umbral=${st.um}&mes=${m}`); d.append(mk('span', 'l', l), n, mk('span', 's', sub)); return d; };
   el.replaceChildren(
-    c('hot', 'Irrecuperable a junio de 2026', '$' + f0(h.saldo), f0(h.creditos) + ' créditos', 'saldo', h.mes),
+    c('hot', 'Irrecuperable a noviembre de 2026', '$' + f0(h.saldo), f0(h.creditos) + ' créditos', 'saldo', h.mes),
     c('', 'De ese saldo, capital del fondo', '$' + f0(h.capital), 'Lo demás son intereses y otros cargos', 'capital', h.mes),
-    c('nar', 'Llegaría en junio de 2027 a', '$' + f0(z.saldo), f0(z.creditos) + ' créditos, si nadie se pone al día', 'saldo', z.mes),
+    c('nar', 'Llegaría en noviembre de 2027 a', '$' + f0(z.saldo), f0(z.creditos) + ' créditos, si nadie se pone al día', 'saldo', z.mes),
     c('', 'Aún se puede evitar', '$' + f0(z.saldo - h.saldo), f0(z.creditos - h.creditos) + ' créditos que aún no cruzan el límite'));
 });
 dash.draw('gIrr', (el) => { const s = irr(); barras(el, s && s.map((d) => ({t: mes(d.mes), a: s[0].saldo, n: d.saldo - s[0].saldo, d})), [{k: 'a', col: '#141439'}, {k: 'n', col: '#EF6F18'}],
