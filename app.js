@@ -4,7 +4,7 @@ const f0 = L.format(',.0f'), f1 = L.format(',.1f');
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const mes = (s) => MES[+s.slice(5) - 1] + ' ' + s.slice(0, 4);
 const st = {esc: 'Ritmo de noviembre', per: '12', um: '360', med: 'saldo', tipo: 'Amortización', me2: 'saldo', ren: 'Medio'};
-const DEP = {esc: ['k', 'gRec', 'tRec', 'esc', 'tIrr'], per: ['gRec', 'tRec', 'unidad'], um: ['kIrr', 'gIrr', 'tIrr'], med: ['gMora'], tipo: ['gEst'], me2: ['gEst'], ren: ['kr', 'ren', 'gRen']};
+const DEP = {esc: ['k', 'supone', 'sube', 'reparto', 'gEsc', 'gRec', 'tRec', 'esc', 'tIrr'], per: ['gRec', 'tRec', 'unidad'], um: ['kIrr', 'gIrr', 'tIrr'], med: ['gMora'], tipo: ['gEst'], me2: ['gEst'], ren: ['kr', 'ren', 'gRen']};
 const rows = (id) => { const r = dash.data(id); return r.status === 'ok' ? r.data : null; };
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const mark = (e, src, field, where) => { e.dataset.source = src; e.dataset.field = field; if (where) e.dataset.where = where; return e; };
@@ -22,6 +22,49 @@ dash.draw('k', (el) => {
   const r = rows('escenarios'), x = r && r.find((d) => d.escenario === st.esc);
   if (!x) { el.textContent = '—'; return; }
   el.replaceChildren(mark(mk('span', '', '$' + f0(x[el.dataset.f])), 'escenarios', el.dataset.f, 'escenario=' + encodeURIComponent(st.esc)));
+});
+
+const SUP = {'Prudente': 'Supone que cada grupo paga como en noviembre, pero sin abonos de más.', 'Ritmo de noviembre': 'Supone que la gente sigue pagando como pagó en noviembre de 2026.', 'Máximo programado': 'Supone que todos pagan su cuota completa, incluso quienes hoy están atrasados.'};
+dash.draw('supone', (el) => { el.textContent = SUP[st.esc]; });
+dash.draw('reparto', (el) => {
+  const r = rows('escenarios'), x = r && r.find((d) => d.escenario === st.esc); if (!x) { el.textContent = '—'; return; }
+  const f = Math.round(100 * x.doce / (x.doce + x.int12)); el.textContent = `De cada $100 que pagan, $${f} vuelven al fondo y $${100 - f} son del ICETEX.`;
+});
+// Escalera del año: lo que se va acumulando mes a mes
+dash.draw('sube', (el) => {
+  const r = rows('proyeccion'); if (!r) { el.textContent = '—'; return; }
+  let ac = 0; const s = r.filter((d) => d.escenario === st.esc).slice(0, 12).map((d) => ({m: d.mes, c: d.capital, v: ac += d.capital}));
+  el.replaceChildren(...s.map((d, k) => { const c = mk('div', k === 11 ? 'u' : k === 5 ? 'x' : k ? '' : 'e'), b = mk('i'); b.style.height = 100 * d.v / ac + '%'; if (k === 0 || k === 5 || k === 11) b.append(mk('b', '', '$' + f0(d.v))); const w = mk('span', 'c'); w.append(b); c.append(w, mk('span', 'm', MES[+d.m.slice(5) - 1])); c.tabIndex = 0; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${mes(d.m)}: entran $${f0(d.c)} millones, van $${f0(d.v)} millones`); return c; }));
+  const t = mk('span', 'fs-tip'); t.hidden = true; el.append(t);
+  const ver = (k) => {
+    const c = el.children[k], b = c.querySelector('i'); t.replaceChildren(mk('strong', '', '$' + f0(s[k].c)), mk('span', '', `millones en ${mes(s[k].m)}`), mk('span', '', `Ya van $${f0(s[k].v)}`)); t.hidden = false;
+    [...el.children].forEach((x, j) => x.classList.toggle('on', j === k)); el.classList.add('viendo');
+    t.style.left = Math.max(0, Math.min(el.clientWidth - t.offsetWidth, c.offsetLeft + (c.offsetWidth - t.offsetWidth) / 2)) + 'px';
+    t.style.bottom = el.clientHeight - (b.getBoundingClientRect().top - el.getBoundingClientRect().top) + 8 + 'px';
+  };
+  const no = () => { t.hidden = true; el.classList.remove('viendo'); [...el.children].forEach((x) => x.classList.remove('on')); };
+  el.onpointermove = el.onpointerdown = (ev) => { const R = el.getBoundingClientRect(); ver(Math.max(0, Math.min(11, Math.floor(12 * (ev.clientX - R.left) / R.width)))); };
+  el.onpointerleave = (ev) => { if (ev.pointerType === 'mouse') no(); };
+  [...el.children].slice(0, 12).forEach((x, k) => { x.onfocus = () => ver(k); x.onblur = no; });
+});
+// $100 repartidos en pedazos, redondeados para que sumen 100
+const cien = (vs) => { const t = d3.sum(vs), p = vs.map((v) => 100 * v / t), n = p.map(Math.floor); d3.range(p.length).sort((i, j) => (p[j] - n[j]) - (p[i] - n[i])).slice(0, 100 - d3.sum(n)).forEach((i) => { n[i]++; }); return n; };
+const pedazos = (el, items) => {
+  const w = mk('div', 'fs-ped'); w.append(...items.map((d) => { const c = mk('div', d.cls); c.style.flexGrow = d.n; c.append(mk('span', 'num', '$' + d.n), mk('span', 'l', d.l), mk('span', 's', d.s)); return c; })); el.replaceChildren(w);
+  if (items.length > 2) el.append(mk('p', 'fs-pn', `Los $${items[1].n} del medio: ${items[1].l}, ${items[1].s}.`));
+};
+const mora3 = () => { const r = rows('edad'); return r && cien([(d) => d === 'Al día', (d) => d !== 'Al día' && !/año/.test(d), (d) => /año/.test(d)].map((f) => d3.sum(r, (d) => (f(d.edad) ? d.saldo : 0)))); };
+dash.draw('c44', (el) => { const n = mora3(); el.textContent = n ? n[2] : '—'; });
+dash.draw('cien', (el) => { const n = mora3(); if (!n) { el.textContent = '—'; return; }
+  pedazos(el, [{n: n[0], cls: 'p1', l: 'al día', s: 'pagan a tiempo'}, {n: n[1], cls: 'p2', l: 'atrasados', s: 'menos de 1 año'}, {n: n[2], cls: 'p3', l: 'en riesgo', s: 'más de 1 año'}]); });
+const etapas = () => { const r = rows('resumen'); return r && cien([r[0].est, r[0].amort]); };
+dash.draw('cEst', (el) => { const n = etapas(); el.textContent = n ? n[0] : '—'; });
+dash.draw('etapa', (el) => { const n = etapas(); if (!n) { el.textContent = '—'; return; }
+  pedazos(el, [{n: n[0], cls: 'p2', l: 'en estudios', s: 'todavía sin cuotas'}, {n: n[1], cls: 'p1', l: 'en pago', s: 'ya tienen cuotas'}]); });
+dash.draw('gEsc', (el) => {
+  const r = rows('escenarios'); if (!r) { el.textContent = '—'; return; }
+  const N = {'Prudente': 'Si no hacen abonos extra', 'Ritmo de noviembre': 'Si pagan como en noviembre', 'Máximo programado': 'Si todos pagan todo'}, m = d3.max(r, (d) => d.doce);
+  el.replaceChildren(...r.map((d) => { const c = mk('div', d.escenario === st.esc ? 'on' : ''), n = mk('span', 'n', N[d.escenario]), t = mk('span', 't'), i = mk('i'); n.append(mk('small', '', d.escenario)); i.style.width = 100 * d.doce / m + '%'; t.append(i); c.append(n, t, mk('span', 'num', '$' + f0(d.doce))); return c; }));
 });
 
 // Serie del recaudo según escenario y período
@@ -118,10 +161,10 @@ dash.draw('kIrr', (el) => {
   const s = irr(), a = rows('resumen'); if (!s || !a) { el.replaceChildren(); return; }
   const h = s[0], z = s[12], c = (cls, l, v, sub, field, m) => { const d = mk('div', cls); const n = mk('span', 'num m', v); if (field) mark(n, 'irrecuperable', field, `umbral=${st.um}&mes=${m}`); d.append(mk('span', 'l', l), n, mk('span', 's', sub)); return d; };
   el.replaceChildren(
-    c('hot', 'Irrecuperable a noviembre de 2026', '$' + f0(h.saldo), f0(h.creditos) + ' créditos', 'saldo', h.mes),
-    c('', 'De ese saldo, capital del fondo', '$' + f0(h.capital), 'Lo demás son intereses y otros cargos', 'capital', h.mes),
-    c('nar', 'Llegaría en noviembre de 2027 a', '$' + f0(z.saldo), f0(z.creditos) + ' créditos, si nadie se pone al día', 'saldo', z.mes),
-    c('', 'Aún se puede evitar', '$' + f0(z.saldo - h.saldo), f0(z.creditos - h.creditos) + ' créditos que aún no cruzan el límite'));
+    c('hot', 'Hoy ya se ve muy difícil de recuperar', '$' + f0(h.saldo), f0(h.creditos) + ' créditos', 'saldo', h.mes),
+    c('', 'De eso, plata prestada por el fondo', '$' + f0(h.capital), 'Lo demás son intereses y otros cargos', 'capital', h.mes),
+    c('nar', 'En un año podría llegar a', '$' + f0(z.saldo), f0(z.creditos) + ' créditos, si nadie se pone al día', 'saldo', z.mes),
+    c('', 'Todavía se puede salvar', '$' + f0(z.saldo - h.saldo), f0(z.creditos - h.creditos) + ' créditos que aún no cruzan el límite'));
 });
 dash.draw('gIrr', (el) => { const s = irr(); barras(el, s && s.map((d) => ({t: mes(d.mes), a: s[0].saldo, n: d.saldo - s[0].saldo, d})), [{k: 'a', col: '#141439'}, {k: 'n', col: '#EF6F18'}],
   (x) => `${x.t}\nTotal: $${f0(x.d.saldo)} millones\n${f0(x.d.creditos)} créditos\nCapital: $${f0(x.d.capital)} millones`, 'Cartera irrecuperable acumulada por mes'); });
@@ -148,6 +191,6 @@ const abrir = (id, link) => {
 };
 tabs.forEach((t) => t.addEventListener('click', () => abrir(t.dataset.tab, true)));
 abrir(location.hash.slice(1), false);
-addEventListener('beforeprint', () => document.querySelectorAll('.fs-main > section').forEach((s) => { s.hidden = false; }));
+addEventListener('beforeprint', () => document.querySelectorAll('.fs-main > section').forEach((s) => { s.hidden = false; s.querySelectorAll('details').forEach((d) => { d.open = true; }); }));
 addEventListener('afterprint', () => { const o = tabs.find((t) => t.getAttribute('aria-selected') === 'true'); if (o) abrir(o.dataset.tab, false); });
 }
