@@ -4,7 +4,7 @@ const f0 = L.format(',.0f'), f1 = L.format(',.1f');
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const mes = (s) => MES[+s.slice(5) - 1] + ' ' + s.slice(0, 4);
 const st = {esc: 'Ritmo de noviembre', per: '12', um: '360', med: 'saldo', tipo: 'Amortización', me2: 'saldo', ren: 'Medio'};
-const DEP = {esc: ['k', 'supone', 'sube', 'reparto', 'gEsc', 'gRec', 'tRec', 'esc', 'tIrr'], per: ['gRec', 'tRec', 'unidad'], um: ['kIrr', 'gIrr', 'tIrr'], med: ['gMora'], tipo: ['gEst'], me2: ['gEst'], ren: ['kr', 'ren', 'gRen']};
+const DEP = {esc: ['k', 'supone', 'sube', 'reparto', 'gEsc', 'gRec', 'tRec', 'esc', 'tIrr'], per: ['gRec', 'tRec', 'unidad'], um: ['umq', 'bola', 'cCap', 'hecha', 'kIrr', 'gIrr', 'tIrr'], med: ['gMora', 'leeMora'], tipo: ['gEst', 'grupos'], me2: ['gEst', 'grupos'], ren: ['dia', 'kr', 'ren', 'gRen']};
 const rows = (id) => { const r = dash.data(id); return r.status === 'ok' ? r.data : null; };
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const mark = (e, src, field, where) => { e.dataset.source = src; e.dataset.field = field; if (where) e.dataset.where = where; return e; };
@@ -161,10 +161,10 @@ dash.draw('kIrr', (el) => {
   const s = irr(), a = rows('resumen'); if (!s || !a) { el.replaceChildren(); return; }
   const h = s[0], z = s[12], c = (cls, l, v, sub, field, m) => { const d = mk('div', cls); const n = mk('span', 'num m', v); if (field) mark(n, 'irrecuperable', field, `umbral=${st.um}&mes=${m}`); d.append(mk('span', 'l', l), n, mk('span', 's', sub)); return d; };
   el.replaceChildren(
-    c('hot', 'Hoy ya se ve muy difícil de recuperar', '$' + f0(h.saldo), f0(h.creditos) + ' créditos', 'saldo', h.mes),
-    c('', 'De eso, plata prestada por el fondo', '$' + f0(h.capital), 'Lo demás son intereses y otros cargos', 'capital', h.mes),
-    c('nar', 'En un año podría llegar a', '$' + f0(z.saldo), f0(z.creditos) + ' créditos, si nadie se pone al día', 'saldo', z.mes),
-    c('', 'Todavía se puede salvar', '$' + f0(z.saldo - h.saldo), f0(z.creditos - h.creditos) + ' créditos que aún no cruzan el límite'));
+    c('hot', '¿Cuánto es hoy?', '$' + f0(h.saldo), f0(h.creditos) + ' créditos con ' + UM[st.um][1] + ' de atraso', 'saldo', h.mes),
+    c('', '¿Cuánto de eso es plata prestada?', '$' + f0(h.capital), 'Es lo que el fondo dejaría de recibir. Lo demás son intereses y otros cargos', 'capital', h.mes),
+    c('nar', '¿A cuánto podría llegar en un año?', '$' + f0(z.saldo), f0(z.creditos) + ' créditos, si nadie se pone al día', 'saldo', z.mes),
+    c('', '¿Cuánto se puede salvar todavía?', '$' + f0(z.saldo - h.saldo), f0(z.creditos - h.creditos) + ' créditos atrasados que aún no pasan el límite. Conviene buscarlos ya'));
 });
 dash.draw('gIrr', (el) => { const s = irr(); barras(el, s && s.map((d) => ({t: mes(d.mes), a: s[0].saldo, n: d.saldo - s[0].saldo, d})), [{k: 'a', col: '#141439'}, {k: 'n', col: '#EF6F18'}],
   (x) => `${x.t}\nTotal: $${f0(x.d.saldo)} millones\n${f0(x.d.creditos)} créditos\nCapital: $${f0(x.d.capital)} millones`, 'Cartera irrecuperable acumulada por mes'); });
@@ -172,6 +172,82 @@ dash.draw('tIrr', (el) => {
   const s = irr(), p = rows('proyeccion'); if (!s || !p) { el.replaceChildren(); return; }
   const m = new Map(p.filter((d) => d.escenario === st.esc).map((d) => [d.mes, d.capital]));
   el.replaceChildren(...s.slice(1).map((d) => fila([mes(d.mes), m.has(d.mes) ? f1(m.get(d.mes)) : '—', f0(d.nuevos), f1(d.saldo_nuevo), f0(d.saldo)])));
+});
+
+// Rendimientos: pilas de monedas
+const sv = (w, h, lab) => { const x = d3.create('svg').attr('viewBox', `0 0 ${w} ${h}`); if (lab) x.attr('role', 'img').attr('aria-label', lab); else x.attr('aria-hidden', 'true'); return x; };
+dash.draw('monedas', (el) => {
+  const r = rows('rendkpi'), x = r && r.find((d) => d.escenario === el.dataset.esc); if (!x) { el.replaceChildren(); return; }
+  const n = Math.round(x.total / 100), H = 30 * 6 + 16, g = sv(96, H);
+  d3.range(n).forEach((i) => g.append('rect').attr('x', 6 + [0, 3, -2, 2, -3][i % 5]).attr('y', H - 12 - i * 6).attr('width', 84).attr('height', 10).attr('rx', 5).attr('class', i % 2 ? 'a' : 'b'));
+  el.replaceChildren(g.node());
+});
+dash.draw('dia', (el) => { const r = rows('rendkpi'), x = r && r.find((d) => d.escenario === st.ren); el.textContent = x ? f1(x.por_dia) : '—'; });
+
+// Irrecuperable
+const UM = {360: ['1 año', 'más de 1 año'], 720: ['2 años', 'más de 2 años'], 1800: ['5 años', 'más de 5 años']};
+dash.draw('umq', (el) => { el.textContent = st.um === '360' ? 'Es el límite que usamos: con más de 360 días de atraso, la base del ICETEX le pone la peor calificación, la E.' : `Más exigente: solo cuenta los créditos con ${UM[st.um][1]} de atraso.`; });
+dash.draw('bola', (el) => {
+  const s = irr(); if (!s) { el.replaceChildren(); return; }
+  const h = s[0].saldo, z = s[12].saldo, R = 128, r1 = R * Math.sqrt(h / z), mkB = (cls, big, l, v, d) => {
+    const c = mk('div', cls), g = sv(2 * R + 4, 2 * R + 4);
+    g.append('circle').attr('cx', R + 2).attr('cy', big ? R + 2 : 2 * R + 2 - r1).attr('r', big ? R : r1).attr('fill', big ? '#EF6F18' : '#141439');
+    if (big) g.append('circle').attr('cx', R + 2).attr('cy', 2 * R + 1 - r1).attr('r', r1 - 1).attr('fill', 'none').attr('stroke', '#141439').attr('stroke-width', 2).attr('stroke-dasharray', '5 6');
+    g.append('text').attr('x', R + 2).attr('y', (big ? R + 2 : 2 * R + 2 - r1) + 19).attr('text-anchor', 'middle').attr('class', big ? 'os' : '').text('$' + f0(v));
+    c.append(g.node(), mk('b', '', l), mk('span', '', d)); return c;
+  };
+  const m = mk('div', 'mas'); m.append(mk('span', 'num', '+ $' + f0(z - h)), mk('span', 'l', 'millones más'), mk('span', 's', `si ${f0(s[12].creditos - s[0].creditos)} créditos atrasados no se ponen al día`), mk('span', 'fl', '→'));
+  el.replaceChildren(mkB('', false, 'Hoy', h, `${f0(s[0].creditos)} créditos, en millones de pesos`), m, mkB('', true, 'En un año', z, `${f0(s[12].creditos)} créditos, en millones de pesos`));
+});
+const parteCap = () => { const s = irr(); return s && cien([s[0].capital, s[0].saldo - s[0].capital]); };
+dash.draw('cCap', (el) => { const n = parteCap(); el.textContent = n ? n[0] : '—'; });
+dash.draw('hecha', (el) => { const n = parteCap(); if (!n) { el.textContent = '—'; return; }
+  pedazos(el, [{n: n[0], cls: 'p1', l: 'plata prestada', s: 'es del fondo'}, {n: n[1], cls: 'p2', l: 'intereses y otros', s: 'crecen con el atraso'}]); });
+// Cuánto entra de cada $100: vasos que se llenan
+const vaso = (d, col) => { const c = mk('div', ''), b = mk('div', 'va'), i = mk('i'), n = Math.round(d.de_cada_100); i.style.height = d.de_cada_100 + '%'; i.style.background = col; b.append(i, mk('span', 'num' + (n > 55 ? ' cl' : ''), '$' + n)); c.append(b, mk('b', '', d.mora === 'Más de 360 días' ? 'Más de 1 año' : d.mora.replace('91 a 360 días', '91 días a 1 año')), mk('span', '', `Pagaron ${f0(d.pagaron)} de ${f0(d.creditos)} créditos`)); return c; };
+const colM = (d) => (d.mora === 'Al día' ? '#05247D' : /Más/.test(d.mora) ? '#EF6F18' : '#7FB6CC');
+dash.draw('pagan', (el) => { const r = rows('cumplimiento'); el.replaceChildren(...(r || []).map((d) => vaso(d, colM(d)))); });
+dash.draw('porque', (el) => { const r = rows('cumplimiento'); if (!r) { el.replaceChildren(); return; }
+  el.replaceChildren(...[[r[0], 'Los que están al día', 'Entró la mayor parte de lo que tocaba.'], [r[r.length - 1], 'Los de más de 1 año de atraso', 'No entró casi nada de lo que tocaba.']].map(([d, t, x]) => {
+    const c = mk('div', ''), w = mk('div', 'ba'), i = mk('i'); i.style.width = d.de_cada_100 + '%'; i.style.background = colM(d); w.append(i); c.append(mk('span', 'num', '$' + Math.round(d.de_cada_100)), mk('b', '', t), w, mk('span', '', `${x} Pagaron ${f0(d.pagaron)} de ${f0(d.creditos)} créditos.`)); return c; })); });
+
+// Edad de la mora
+dash.draw('medt', (el) => { const r = rows('edad'); el.textContent = r ? f0(d3.sum(r, (d) => d[el.dataset.f])) : '—'; });
+dash.draw('leeMora', (el) => {
+  const r = rows('edad'); if (!r) { el.textContent = '—'; return; } const k = st.med, t = d3.sum(r, (d) => d[k]), u = r[r.length - 1], p = Math.round(100 * u[k] / t);
+  el.replaceChildren(mk('b', '', 'Cómo leerlo: '), k === 'creditos' ? `${f0(u[k])} créditos llevan más de 5 años sin ponerse al día. Son ${p} de cada 100 créditos.`
+    : `los que llevan más de 5 años sin ponerse al día deben $${f0(u[k])} millones${k === 'capital' ? ' de plata prestada, sin contar intereses' : ' en total'}. Son $${p} de cada $100.`);
+});
+
+// Estado actual: estados del ICETEX en grupos
+const GR = {
+  'Amortización': [
+    ['Pagan sin problemas', 'Van en su etapa normal de pago.', '#05247D', ['En amortización']],
+    ['Volvieron a ponerse al día', 'Pasaron por cobro y hoy casi todos están al día.', '#2051A0', ['Cobro administrativo devolución', 'Cobro prejurídico - devolución']],
+    ['Se están atrasando', 'Cobro administrativo: el ICETEX los busca por atrasos de hasta 90 días.', '#7FB6CC', ['Cobro administrativo ingreso']],
+    ['Muy atrasados', 'Cobro prejurídico, por atrasos de más de 90 días, o descuento del salario. Aquí está casi toda la plata en riesgo.', '#EF6F18', ['Cobro prejurídico - ingreso', 'Retención salarial-ingreso']],
+    ['Ya no deben', 'Su crédito figura como cancelado.', '#141439', ['Cancelado']]],
+  'Estudios': [
+    ['Ya terminaron materias', 'Sigue decidir a quién se le perdona la deuda y quién empieza a pagar.', '#05247D', ['Retiro del crédito por terminación de materias']],
+    ['Faltan datos por actualizar', 'El estudiante no ha actualizado sus datos en el ICETEX.', '#7FB6CC', ['Sin actualizar datos estudiante']],
+    ['A punto de empezar a pagar', 'Se les está armando el plan de cuotas.', '#2051A0', ['Estudio plan de amortización']],
+    ['Siguen estudiando', 'Con datos al día, renovación en curso o plata ya girada.', '#2051A0', ['Datos actualizados estudiante', 'Girado', 'Renovación IES']],
+    ['En pausa o retirados', 'Aplazaron, quedaron bloqueados por aplazar mucho o dejaron de estudiar.', '#EF6F18', ['Aplazado por procesos especiales', 'Bloqueado por superar número de aplazamientos', 'Retiro del crédito por deserción']],
+    ['Ya no deben', 'Su crédito figura como cancelado.', '#141439', ['Cancelado']]]
+};
+dash.draw('grupos', (el) => {
+  const r = rows('estado'); if (!r) { el.replaceChildren(); return; }
+  const s = r.filter((d) => d.tipo === st.tipo), us = new Set(), k = st.me2;
+  const g = GR[st.tipo].map(([t, x, col, ns]) => { const m = s.filter((d) => ns.includes(d.estado)); m.forEach((d) => us.add(d.estado)); return {t, x, col, ns: m.map((d) => d.estado), saldo: d3.sum(m, (d) => d.saldo), creditos: d3.sum(m, (d) => d.creditos)}; });
+  const o = s.filter((d) => !us.has(d.estado)); if (o.length) g.push({t: 'Otros casos', x: 'Situaciones con muy pocos créditos cada una.', col: '#4A4F70', ns: [], saldo: d3.sum(o, (d) => d.saldo), creditos: d3.sum(o, (d) => d.creditos)});
+  const n = cien(g.map((d) => Math.max(0, d[k])));
+  el.replaceChildren(...g.map((d, i) => {
+    const c = mk('div', ''), v = sv(118, 118); d3.range(100).forEach((j) => v.append('rect').attr('x', (j % 10) * 12).attr('y', 108 - Math.floor(j / 10) * 12).attr('width', 10).attr('height', 10).attr('rx', 2).attr('fill', j < n[i] ? d.col : '#D5E3EB'));
+    const p = k === 'saldo' ? '$' : '', q0 = Math.max(0, d[k]) > 0 && n[i] === 0, tx = mk('div', 'tx'), ca = mk('p', 'ca');
+    ca.append(mk('span', 'num', q0 ? `Menos de ${p}1` : p + n[i]), mk('span', '', ` de cada ${p}100`));
+    tx.append(mk('h3', '', d.t), ca, mk('p', '', d.x), mk('p', 'ci', d.saldo < 0 ? `${f0(d.creditos)} créditos` : `$${f0(d.saldo)} millones · ${f0(d.creditos)} créditos`)); if (d.ns.length) tx.append(mk('p', 'of', 'En el ICETEX: ' + d.ns.join(', ').toLowerCase().replace('ies', 'IES')));
+    c.append(v.node(), tx); return c;
+  }));
 });
 
 document.querySelectorAll('.fs [data-set]').forEach((b) => b.addEventListener('click', () => {
